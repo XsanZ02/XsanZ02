@@ -1,0 +1,124 @@
+# Builds the contribution snake and every analytics card, then publishes them
+# to the "output" branch. README.md loads the images from that branch.
+name: Generate profile assets
+
+on:
+  schedule:
+    - cron: "17 0,12 * * *"   # 00:17 and 12:17 UTC (08:17 and 20:17 WITA)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-assets
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      # Start from the last published files, so a failed generator keeps the old card.
+      - name: Restore previous output
+        run: |
+          mkdir -p dist
+          if git fetch --depth=1 origin output; then
+            git archive FETCH_HEAD | tar -x -C dist
+          fi
+
+      - name: Contribution snake
+        id: snake
+        continue-on-error: true
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake.svg?palette=github-dark&color_snake=#a855f7&color_dots=#161b22,#0c2d6b,#1f6feb,#38bdf8,#a855f7
+
+      - name: Stats card
+        id: stats
+        continue-on-error: true
+        uses: readme-tools/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_border=true&bg_color=0D1117&title_color=A855F7&icon_color=38BDF8&text_color=E6EDF3&ring_color=38BDF8
+          path: dist/stats.svg
+          token: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
+
+      - name: Top languages card
+        id: langs
+        continue-on-error: true
+        uses: readme-tools/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&bg_color=0D1117&title_color=A855F7&text_color=E6EDF3
+          path: dist/top-langs.svg
+          token: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
+
+      - name: Streak card
+        id: streak
+        continue-on-error: true
+        uses: DenverCoder1/github-readme-streak-stats@v1
+        with:
+          options: user=${{ github.repository_owner }}&hide_border=true&background=0D1117&ring=A855F7&fire=38BDF8&currStreakNum=E6EDF3&sideNums=E6EDF3&currStreakLabel=38BDF8&sideLabels=A855F7&dates=8B949E
+          path: dist/streak.svg
+          token: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Profile summary cards
+        id: summary
+        continue-on-error: true
+        uses: vn7n24fzkq/github-profile-summary-cards@release
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+        with:
+          USERNAME: ${{ github.repository_owner }}
+          THEME: github_dark
+          TIME_ZONE: Asia/Makassar
+          AUTO_PUSH: false
+
+      - name: Collect summary card
+        continue-on-error: true
+        run: cp profile-summary-card-output/github_dark/0-profile-details.svg dist/summary.svg
+
+      - name: Trophies
+        id: trophy
+        continue-on-error: true
+        uses: ryo-ma/github-profile-trophy@43736b50a82fca73c8df1c81abb40aa03519975c
+        with:
+          username: ${{ github.repository_owner }}
+          output_path: dist/trophy.svg
+          token: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+          theme: tokyonight
+
+      # Any card that has never been generated gets an honest placeholder, not a broken image.
+      - name: Fill missing images
+        run: |
+          for f in snake stats top-langs streak summary trophy; do
+            [ -s "dist/$f.svg" ] && continue
+            printf '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="60" viewBox="0 0 420 60"><rect width="420" height="60" rx="8" fill="#0D1117"/><text x="210" y="35" text-anchor="middle" font-family="monospace" font-size="14" fill="#8B949E">%s: not generated yet</text></svg>\n' "$f" > "dist/$f.svg"
+          done
+
+      - name: Publish to output branch
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Update profile assets"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report failed generators
+        if: contains(join(steps.*.outcome, ','), 'failure')
+        run: |
+          echo "::error::At least one generator failed. Open the steps above to see which one."
+          exit 1
