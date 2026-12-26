@@ -109,7 +109,12 @@ Contribution to digital documentation of Balinese cultural heritage, including 3
 
 <p align="center">
   <a href="https://xsanz02.github.io/XsanZ02/play.html"><b>▶ Play BYTE vs BUGS</b></a><br>
-  <sub>Waves, a boss every 5th wave, shields, triple shot and combos. Keyboard or touch.</sub>
+  <sub>Waves, splitting Merge Conflict and Mega Bug bosses, power-ups, combos and 8-bit sound. Keyboard or touch.</sub>
+</p>
+
+<p align="center">
+  <img src="./leaderboard.svg" width="500" alt="BYTE vs BUGS leaderboard"><br>
+  <sub>Finish a game, press KIRIM SKOR, then create the issue to join the board.</sub>
 </p>
 
 <p align="center"><img src="./divider.svg" width="100%" alt=""></p>

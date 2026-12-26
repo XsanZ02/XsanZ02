@@ -4,29 +4,46 @@
 <style>
 body{margin:0;background:#0D1117;color:#E6EDF3;font:14px ui-monospace,Consolas,monospace;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;user-select:none;-webkit-user-select:none}
 h1{margin:4px 0 0;font-size:20px;color:#38BDF8;text-shadow:2px 2px #A855F7;letter-spacing:3px}
-canvas{width:min(96vw,420px,calc((100vh - 150px)*.75));aspect-ratio:3/4;border:2px solid #38BDF8;border-radius:8px;image-rendering:pixelated;touch-action:none}
+canvas{width:min(96vw,420px,calc((100vh - 210px)*.75));aspect-ratio:3/4;border:2px solid #38BDF8;border-radius:8px;image-rendering:pixelated;touch-action:none}
 .pad{display:flex;gap:10px}button{background:#161B2E;color:#E6EDF3;border:2px solid #A855F7;border-radius:8px;font:inherit;font-size:18px;padding:10px 22px;touch-action:none}
-a{color:#A855F7}
+a{color:#A855F7}#send{border:2px solid #38BDF8;border-radius:8px;padding:10px 22px;color:#38BDF8;text-decoration:none;font-size:18px}#send[hidden]{display:none}#m{font-size:14px}
 </style></head><body>
 <h1>BYTE vs BUGS</h1>
 <canvas id="c" width="360" height="480" aria-label="Game BYTE vs BUGS"></canvas>
 <div class="pad"><button id="l">&#9664;</button><button id="f">TEMBAK</button><button id="r">&#9654;</button></div>
-<div>Panah / A D: gerak &middot; Spasi: tembak &middot; P: jeda &middot; <a href="https://github.com/XsanZ02">kembali ke profil</a></div>
+<div class="pad"><button id="m">SUARA</button><a id="send" hidden target="_blank" rel="noopener">KIRIM SKOR</a></div>
+<div>Panah / A D: gerak &middot; Spasi: tembak &middot; P: jeda &middot; M: suara &middot; <a href="https://github.com/XsanZ02">kembali ke profil</a></div>
 <script>
 const g=document.getElementById('c').getContext('2d'),W=360,H=480;
 const BLUE='#38BDF8',PURP='#A855F7',INK='#E6EDF3';
 let best=0;try{best=+localStorage.getItem('byteBest')||0}catch(e){}
 const stars=Array.from({length:50},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*30+10}));
-let state='title',x,shots,bugs,drops,bits,score,lives,wave,left,spawn,cool,combo,shield,triple,safe,boss,msg,msgT;
+let state='title',x,shots,bugs,drops,bits,score,lives,wave,left,spawn,cool,combo,shield,triple,safe,bosses=[],msg,msgT;
 const key={};
-function reset(){x=W/2;shots=[];bugs=[];drops=[];bits=[];score=0;lives=3;wave=0;combo=0;shield=0;triple=0;safe=0;cool=0;next();state='play'}
-function next(){wave++;left=8+wave*3;spawn=1;boss=wave%5===0?{x:W/2,y:-60,hp:30+wave*4,max:30+wave*4,v:60,t:1}:null;say(boss?'BOS: MEGA BUG':'WAVE '+wave)}
+let muted=false;try{muted=localStorage.getItem('byteMute')==='1'}catch(e){}
+let ac=null;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f0,f1,dur,type='square',vol=.05,at=0){if(muted||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+dur)}
+const sfx={shoot:()=>tone(880,220,.08,'square',.025),kill:()=>tone(300,60,.14,'sawtooth'),hit:()=>tone(160,40,.35,'square',.09),
+ power:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.08,'square',.05,i*.07)),boss:()=>[196,147,196,147].forEach((f,i)=>tone(f,f,.14,'sawtooth',.07,i*.17)),
+ split:()=>{tone(200,900,.25,'square',.07);tone(900,100,.3,'sawtooth',.05,.1)},over:()=>[392,330,262,196].forEach((f,i)=>tone(f,f,.2,'triangle',.12,i*.2))};
+function mute(){muted=!muted;try{localStorage.setItem('byteMute',muted?'1':'0')}catch(e){}label()}
+function label(){const b=document.getElementById('m');b.textContent=muted?'SUARA: MATI':'SUARA: NYALA';b.setAttribute('aria-pressed',muted)}
+function reset(){x=W/2;shots=[];bugs=[];drops=[];bits=[];bosses=[];score=0;lives=3;wave=0;combo=0;shield=0;triple=0;safe=0;cool=0;next();state='play'}
+function next(){wave++;left=8+wave*3;spawn=1;bosses=[];
+ if(wave%10===5){bosses=[conflict(W/2,-60,1,40+wave*4,70)];say('BOS: MERGE CONFLICT');sfx.boss()}
+ else if(wave%10===0){bosses=[{kind:'bug',x:W/2,y:-60,hp:30+wave*4,max:30+wave*4,v:60,t:1,w:44,home:90}];say('BOS: MEGA BUG');sfx.boss()}
+ else say('WAVE '+wave)}
+// size 1 splits into two of size 2, each of those into two of size 3
+function conflict(px,py,size,hp,v){return{kind:'merge',x:px,y:py,size,hp,max:hp,v,t:1+Math.random(),w:[0,54,36,24][size],home:[0,90,130,170][size]}}
 function say(t){msg=t;msgT=1.6}
 function boom(px,py,col,n){for(let i=0;i<n;i++)bits.push({x:px,y:py,vx:Math.random()*240-120,vy:Math.random()*240-120,t:.6,col})}
-function hurt(){if(safe>0)return;if(shield>0){shield=0;say('PERISAI PECAH')}else lives--;safe=1.5;combo=0;boom(x,440,PURP,20);
- if(lives<=0){state='over';if(score>best){best=score;try{localStorage.setItem('byteBest',best)}catch(e){}}}}
-function fire(){if(cool>0)return;cool=.22;for(const vx of triple>0?[-110,0,110]:[0])shots.push({x,y:418,vx})}
-function kill(b){combo++;score+=10*(1+Math.floor(combo/5));boom(b.x,b.y,b.col,14);
+function hurt(){if(safe>0)return;sfx.hit();if(shield>0){shield=0;say('PERISAI PECAH')}else lives--;safe=1.5;combo=0;boom(x,440,PURP,20);
+ if(lives<=0){state='over';sfx.over();if(score>best){best=score;try{localStorage.setItem('byteBest',best)}catch(e){}}}}
+function fire(){if(cool>0)return;cool=.22;sfx.shoot();for(const vx of triple>0?[-110,0,110]:[0])shots.push({x,y:418,vx})}
+function kill(b){sfx.kill();combo++;score+=10*(1+Math.floor(combo/5));boom(b.x,b.y,b.col,14);
  if(Math.random()<.12)drops.push({x:b.x,y:b.y,k:['S','T','+'][Math.random()*3|0]})}
 function update(d){
  for(const s of stars){s.y=(s.y+s.s*d)%H}
@@ -34,22 +51,30 @@ function update(d){
  x=Math.max(20,Math.min(W-20,x+((key.r?1:0)-(key.l?1:0))*240*d));
  cool-=d;safe-=d;triple-=d;msgT-=d;if(key.f)fire();
  spawn-=d;
- if(!boss&&left>0&&spawn<=0){left--;spawn=Math.max(.35,1.1-wave*.07);const tough=wave>1&&Math.random()<.2;
+ const fighting=bosses.length>0;
+ if(!fighting&&left>0&&spawn<=0){left--;spawn=Math.max(.35,1.1-wave*.07);const tough=wave>1&&Math.random()<.2;
   bugs.push({x:30+Math.random()*(W-60),y:-20,v:45+wave*7+Math.random()*25,hp:tough?3:1,col:tough?PURP:'#4ADE80',p:Math.random()*6})}
- if(boss){boss.y=Math.min(90,boss.y+50*d);boss.x+=boss.v*d;if(boss.x<50||boss.x>W-50){boss.v*=-1;boss.x=Math.max(50,Math.min(W-50,boss.x))}
-  boss.t-=d;if(boss.t<=0){boss.t=.9;bugs.push({x:boss.x,y:boss.y+30,v:120+wave*4,hp:1,col:'#F87171',p:0})}}
+ for(const o of bosses){o.y=Math.min(o.home,o.y+60*d);o.x+=o.v*d;if(o.x<o.w||o.x>W-o.w){o.v*=-1;o.x=Math.max(o.w,Math.min(W-o.w,o.x))}
+  o.t-=d;if(o.t<=0){o.t=o.kind==='bug'?.9:1+o.size*.5;bugs.push({x:o.x,y:o.y+24,v:120+wave*4,hp:1,col:'#F87171',p:0})}}
  for(const s of shots){s.y-=420*d;s.x+=s.vx*d}
  for(const b of bugs){b.y+=b.v*d;b.p+=d*4;b.x+=Math.sin(b.p)*40*d;
   for(const s of shots)if(!s.dead&&b.hp>0&&Math.abs(s.x-b.x)<16&&Math.abs(s.y-b.y)<14){s.dead=1;if(--b.hp<=0)kill(b)}
   if(b.hp>0&&b.y>420&&Math.abs(b.x-x)<30){b.hp=0;boom(b.x,b.y,b.col,8);hurt()}
   else if(b.hp>0&&b.y>H){b.hp=0;combo=0;hurt()}}
- if(boss)for(const s of shots)if(!s.dead&&boss.hp>0&&Math.abs(s.x-boss.x)<44&&Math.abs(s.y-boss.y)<26){s.dead=1;boss.hp--;boom(s.x,s.y,PURP,3)}
- if(boss&&boss.hp<=0){score+=500;boom(boss.x,boss.y,BLUE,60);boss=null;left=0}
- for(const p of drops){p.y+=90*d;if(p.y>420&&p.y<470&&Math.abs(p.x-x)<28){p.dead=1;
+ const born=[];
+ for(const o of bosses){for(const s of shots)if(!s.dead&&o.hp>0&&Math.abs(s.x-o.x)<o.w&&Math.abs(s.y-o.y)<(o.kind==='bug'?26:18)){s.dead=1;o.hp--;boom(s.x,s.y,PURP,3)}
+  if(o.hp>0)continue;
+  boom(o.x,o.y,BLUE,o.kind==='bug'?60:30);
+  if(o.kind==='merge'&&o.size<3){const hp=Math.ceil(o.max*.4),v=Math.abs(o.v)*1.25;sfx.split();say('CONFLICT TERBELAH!');
+   for(const dir of[-1,1])born.push(conflict(Math.max(60,Math.min(W-60,o.x+dir*40)),o.y,o.size+1,hp,dir*v));score+=200}
+  else{sfx.kill();score+=o.kind==='bug'?500:100}}
+ bosses=bosses.filter(o=>o.hp>0).concat(born);
+ if(fighting&&!bosses.length){left=0;say('BOS KALAH!')}
+ for(const p of drops){p.y+=90*d;if(p.y>420&&p.y<470&&Math.abs(p.x-x)<28){p.dead=1;sfx.power();
   if(p.k==='S'){shield=1;say('PERISAI')}else if(p.k==='T'){triple=8;say('TEMBAKAN 3 ARAH')}else{lives=Math.min(5,lives+1);say('+1 NYAWA')}}}
  for(const p of bits){p.x+=p.vx*d;p.y+=p.vy*d;p.t-=d}
  shots=shots.filter(s=>!s.dead&&s.y>-10);bugs=bugs.filter(b=>b.hp>0);drops=drops.filter(p=>!p.dead&&p.y<H);bits=bits.filter(p=>p.t>0);
- if(state==='play'&&!boss&&left<=0&&!bugs.length)next();
+ if(state==='play'&&!bosses.length&&left<=0&&!bugs.length)next();
 }
 const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(a|0,b|0,w,h)};
 function txt(t,y,s,c){g.font='bold '+s+'px monospace';g.textAlign='center';g.fillStyle=c;g.fillText(t,W/2,y)}
@@ -66,7 +91,11 @@ function draw(){
   if(shield){g.strokeStyle=BLUE;g.lineWidth=2;g.beginPath();g.arc(x,444,30,0,7);g.stroke()}
   for(const s of shots)R(s.x-2,s.y-6,4,12,BLUE);
   for(const b of bugs)bug(b,b.hp>1?4:3);
-  if(boss){bug({x:boss.x,y:boss.y,col:'#F87171',p:boss.y/9},9);R(60,30,240,6,'#30363D');R(60,30,240*boss.hp/boss.max,6,'#F87171')}
+  for(const o of bosses){
+   if(o.kind==='bug'){bug({x:o.x,y:o.y,col:'#F87171',p:o.y/9},9)}
+   else{R(o.x-o.w,o.y-16,o.w,32,'#1F6FEB');R(o.x,o.y-16,o.w,32,PURP);R(o.x-2,o.y-20,4,40,'#F87171');
+    g.font='bold '+[0,16,13,11][o.size]+'px monospace';g.textAlign='center';g.fillStyle=INK;g.fillText('<<<',o.x-o.w/2,o.y+5);g.fillText('>>>',o.x+o.w/2,o.y+5)}
+   R(o.x-o.w,o.y-28,o.w*2,4,'#30363D');R(o.x-o.w,o.y-28,o.w*2*o.hp/o.max,4,'#F87171')}
   for(const p of drops){R(p.x-9,p.y-9,18,18,PURP);g.font='bold 13px monospace';g.textAlign='center';g.fillStyle=INK;g.fillText(p.k,p.x,p.y+5)}
   for(const p of bits)R(p.x,p.y,4,4,p.col);
   g.font='bold 14px monospace';g.fillStyle=INK;g.textAlign='left';g.fillText('SKOR '+score,10,20);g.textAlign='right';g.fillText('NYAWA '+lives,W-10,20);
@@ -78,14 +107,19 @@ function draw(){
  if(state==='over'){txt('GAME OVER',200,34,'#F87171');txt('Skor '+score+'  |  Rekor '+best,240,16,INK);txt('Tekan SPASI / TEMBAK',300,16,BLUE)}
 }
 let wait=0;
-function press(k,on){key[k]=on;if(on&&k==='f'&&(state==='title'||(state==='over'&&performance.now()>wait)))reset()}
+function press(k,on){key[k]=on;if(on)audio();if(on&&k==='f'&&(state==='title'||(state==='over'&&performance.now()>wait)))reset()}
 const map={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',' ':'f'};
 addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!e.repeat)press(map[e.key],true)}
+ if(e.key.toLowerCase()==='m'&&!e.repeat){audio();mute()}
  if(e.key.toLowerCase()==='p'){if(state==='play')state='pause';else if(state==='pause')state='play'}});
 addEventListener('keyup',e=>{if(map[e.key])press(map[e.key],false)});
 addEventListener('blur',()=>{key.l=key.r=key.f=false;if(state==='play')state='pause'});
 for(const id of['l','r','f']){const b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();if(state==='pause')state='play';press(id,true)};
  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>press(id,false)}
+document.getElementById('m').onclick=e=>{audio();mute();e.target.blur()};label();
+const send=document.getElementById('send');
+function share(){send.hidden=!(state==='over'&&score>0);if(!send.hidden)send.href='https://github.com/XsanZ02/XsanZ02/issues/new?title='+encodeURIComponent('SCORE: '+score)+
+ '&body='+encodeURIComponent('Klik "Create" untuk mengirim skor ke papan skor. Jangan ubah judulnya.')}
 let last=performance.now(),was=state;
-(function loop(t){const d=Math.min(.05,Math.max(0,(t-last)/1000));last=t;update(d);if(state==='over'&&was!=='over')wait=t+1000;was=state;draw();requestAnimationFrame(loop)})(last);
+(function loop(t){const d=Math.min(.05,Math.max(0,(t-last)/1000));last=t;update(d);if(state==='over'&&was!=='over')wait=t+1000;if(state!==was)share();was=state;draw();requestAnimationFrame(loop)})(last);
 </script></body></html>

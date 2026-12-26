@@ -1,0 +1,90 @@
+# Reads open issues titled "SCORE: 1234", updates the leaderboard, then closes them.
+# Scores are sent by players themselves, so treat the board as for fun.
+name: Leaderboard
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: leaderboard
+
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, 'SCORE:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Update leaderboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/scores.py" <<'PY'
+          import html, json, os, re, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+          def gh(*args):
+              return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+          try:
+              with open("scores.json") as f:
+                  best = json.load(f)
+          except FileNotFoundError:
+              best = {}
+
+          issues = json.loads(gh("issue", "list", "--repo", repo, "--state", "open", "--limit", "100",
+                                 "--json", "number,title,author"))
+          done = []
+          for issue in issues:
+              if not issue["title"].startswith("SCORE:"):
+                  continue
+              match = re.fullmatch(r"SCORE: ([0-9]{1,6})", issue["title"].strip())
+              user = issue["author"]["login"]
+              if match and re.fullmatch(r"[A-Za-z0-9-]{1,39}", user):
+                  best[user] = max(best.get(user, 0), int(match.group(1)))
+                  done.append((issue["number"], "Skor tercatat. Terima kasih sudah bermain!"))
+              else:
+                  done.append((issue["number"], "Judul tidak sesuai format, jadi skor tidak dicatat."))
+
+          top = sorted(best.items(), key=lambda kv: (-kv[1], kv[0].lower()))[:10]
+          rows = "".join(
+              f'<text x="40" y="{86 + i * 28}" fill="{"#38BDF8" if i == 0 else "#E6EDF3"}">{i + 1:>2}. {html.escape(u)}</text>'
+              f'<text x="460" y="{86 + i * 28}" text-anchor="end" fill="#A855F7">{s}</text>'
+              for i, (u, s) in enumerate(top)
+          ) or '<text x="250" y="86" text-anchor="middle" fill="#8B949E">Belum ada skor. Jadilah yang pertama!</text>'
+          height = 76 + max(len(top), 1) * 28
+          with open("leaderboard.svg", "w") as f:
+              f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="500" height="{height}" viewBox="0 0 500 {height}">'
+                      f'<rect width="500" height="{height}" rx="8" fill="#0D1117" stroke="#38BDF8"/>'
+                      '<g font-family="monospace" font-size="16" xml:space="preserve">'
+                      '<text x="250" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#38BDF8">PAPAN SKOR</text>'
+                      f'{rows}</g></svg>\n')
+          with open("scores.json", "w") as f:
+              json.dump(best, f, indent=2)
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "done.json"), "w") as f:
+              json.dump(done, f)
+          PY
+          python3 "$RUNNER_TEMP/scores.py"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scores.json leaderboard.svg
+          git diff --cached --quiet || { git commit -qm "Update leaderboard"; git pull -q --rebase; git push -q; }
+
+          # Close the issues only after the scores are saved.
+          python3 - <<'PY'
+          import json, os, subprocess
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "done.json")) as f:
+              for number, note in json.load(f):
+                  subprocess.run(["gh", "issue", "close", str(number), "--repo", os.environ["GITHUB_REPOSITORY"],
+                                  "--comment", note], check=True)
+          PY
