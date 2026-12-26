@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BYTE vs BUGS</title>
+<style>
+body{margin:0;background:#0D1117;color:#E6EDF3;font:14px ui-monospace,Consolas,monospace;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;user-select:none;-webkit-user-select:none}
+h1{margin:4px 0 0;font-size:20px;color:#38BDF8;text-shadow:2px 2px #A855F7;letter-spacing:3px}
+canvas{width:min(96vw,420px,calc((100vh - 150px)*.75));aspect-ratio:3/4;border:2px solid #38BDF8;border-radius:8px;image-rendering:pixelated;touch-action:none}
+.pad{display:flex;gap:10px}button{background:#161B2E;color:#E6EDF3;border:2px solid #A855F7;border-radius:8px;font:inherit;font-size:18px;padding:10px 22px;touch-action:none}
+a{color:#A855F7}
+</style></head><body>
+<h1>BYTE vs BUGS</h1>
+<canvas id="c" width="360" height="480" aria-label="Game BYTE vs BUGS"></canvas>
+<div class="pad"><button id="l">&#9664;</button><button id="f">TEMBAK</button><button id="r">&#9654;</button></div>
+<div>Panah / A D: gerak &middot; Spasi: tembak &middot; P: jeda &middot; <a href="https://github.com/XsanZ02">kembali ke profil</a></div>
+<script>
+const g=document.getElementById('c').getContext('2d'),W=360,H=480;
+const BLUE='#38BDF8',PURP='#A855F7',INK='#E6EDF3';
+let best=0;try{best=+localStorage.getItem('byteBest')||0}catch(e){}
+const stars=Array.from({length:50},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*30+10}));
+let state='title',x,shots,bugs,drops,bits,score,lives,wave,left,spawn,cool,combo,shield,triple,safe,boss,msg,msgT;
+const key={};
+function reset(){x=W/2;shots=[];bugs=[];drops=[];bits=[];score=0;lives=3;wave=0;combo=0;shield=0;triple=0;safe=0;cool=0;next();state='play'}
+function next(){wave++;left=8+wave*3;spawn=1;boss=wave%5===0?{x:W/2,y:-60,hp:30+wave*4,max:30+wave*4,v:60,t:1}:null;say(boss?'BOS: MEGA BUG':'WAVE '+wave)}
+function say(t){msg=t;msgT=1.6}
+function boom(px,py,col,n){for(let i=0;i<n;i++)bits.push({x:px,y:py,vx:Math.random()*240-120,vy:Math.random()*240-120,t:.6,col})}
+function hurt(){if(safe>0)return;if(shield>0){shield=0;say('PERISAI PECAH')}else lives--;safe=1.5;combo=0;boom(x,440,PURP,20);
+ if(lives<=0){state='over';if(score>best){best=score;try{localStorage.setItem('byteBest',best)}catch(e){}}}}
+function fire(){if(cool>0)return;cool=.22;for(const vx of triple>0?[-110,0,110]:[0])shots.push({x,y:418,vx})}
+function kill(b){combo++;score+=10*(1+Math.floor(combo/5));boom(b.x,b.y,b.col,14);
+ if(Math.random()<.12)drops.push({x:b.x,y:b.y,k:['S','T','+'][Math.random()*3|0]})}
+function update(d){
+ for(const s of stars){s.y=(s.y+s.s*d)%H}
+ if(state!=='play')return;
+ x=Math.max(20,Math.min(W-20,x+((key.r?1:0)-(key.l?1:0))*240*d));
+ cool-=d;safe-=d;triple-=d;msgT-=d;if(key.f)fire();
+ spawn-=d;
+ if(!boss&&left>0&&spawn<=0){left--;spawn=Math.max(.35,1.1-wave*.07);const tough=wave>1&&Math.random()<.2;
+  bugs.push({x:30+Math.random()*(W-60),y:-20,v:45+wave*7+Math.random()*25,hp:tough?3:1,col:tough?PURP:'#4ADE80',p:Math.random()*6})}
+ if(boss){boss.y=Math.min(90,boss.y+50*d);boss.x+=boss.v*d;if(boss.x<50||boss.x>W-50){boss.v*=-1;boss.x=Math.max(50,Math.min(W-50,boss.x))}
+  boss.t-=d;if(boss.t<=0){boss.t=.9;bugs.push({x:boss.x,y:boss.y+30,v:120+wave*4,hp:1,col:'#F87171',p:0})}}
+ for(const s of shots){s.y-=420*d;s.x+=s.vx*d}
+ for(const b of bugs){b.y+=b.v*d;b.p+=d*4;b.x+=Math.sin(b.p)*40*d;
+  for(const s of shots)if(!s.dead&&b.hp>0&&Math.abs(s.x-b.x)<16&&Math.abs(s.y-b.y)<14){s.dead=1;if(--b.hp<=0)kill(b)}
+  if(b.hp>0&&b.y>420&&Math.abs(b.x-x)<30){b.hp=0;boom(b.x,b.y,b.col,8);hurt()}
+  else if(b.hp>0&&b.y>H){b.hp=0;combo=0;hurt()}}
+ if(boss)for(const s of shots)if(!s.dead&&boss.hp>0&&Math.abs(s.x-boss.x)<44&&Math.abs(s.y-boss.y)<26){s.dead=1;boss.hp--;boom(s.x,s.y,PURP,3)}
+ if(boss&&boss.hp<=0){score+=500;boom(boss.x,boss.y,BLUE,60);boss=null;left=0}
+ for(const p of drops){p.y+=90*d;if(p.y>420&&p.y<470&&Math.abs(p.x-x)<28){p.dead=1;
+  if(p.k==='S'){shield=1;say('PERISAI')}else if(p.k==='T'){triple=8;say('TEMBAKAN 3 ARAH')}else{lives=Math.min(5,lives+1);say('+1 NYAWA')}}}
+ for(const p of bits){p.x+=p.vx*d;p.y+=p.vy*d;p.t-=d}
+ shots=shots.filter(s=>!s.dead&&s.y>-10);bugs=bugs.filter(b=>b.hp>0);drops=drops.filter(p=>!p.dead&&p.y<H);bits=bits.filter(p=>p.t>0);
+ if(state==='play'&&!boss&&left<=0&&!bugs.length)next();
+}
+const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(a|0,b|0,w,h)};
+function txt(t,y,s,c){g.font='bold '+s+'px monospace';g.textAlign='center';g.fillStyle=c;g.fillText(t,W/2,y)}
+function bug(b,k){const q=(p,r,w,h,c)=>R(b.x+p*k,b.y+r*k,w*k,h*k,c);const leg=Math.sin(b.p*3)>0?1:0;
+ for(const r of[-1,0,1]){const o=r?leg*.5:-leg*.5;q(-5,r*2+o+.5,2,.7,'#94A3B8');q(3,r*2-o+.5,2,.7,'#94A3B8')}
+ q(-2,-3,4,7,b.col);q(-3,-2,6,5,b.col);q(-1.5,-4.5,3,1.5,'#94A3B8');q(-2.5,-5.5,1,1,'#94A3B8');q(1.5,-5.5,1,1,'#94A3B8');
+ q(-.25,-3,.5,7,'#0A0F1C');q(-2,-1,1,1,'#0A0F1C');q(1,1,1,1,'#0A0F1C')}
+function draw(){
+ R(0,0,W,H,'#0A0F1C');for(const s of stars)R(s.x,s.y,2,2,s.s>25?BLUE:'#4B4F6B');
+ R(0,466,W,2,PURP);
+ if(state!=='title'){
+  if(safe<=0||(safe*10|0)%2){R(x-14,434,28,18,'#94A3B8');R(x-10,437,20,11,'#05080F');R(x-7,440,4,4,BLUE);R(x+3,440,4,4,BLUE);
+   R(x-2,424,4,10,'#CBD5E1');R(x-3,420,6,4,PURP);R(x-10,452,20,10,'#334155');R(x-9,462,6,4,'#64748B');R(x+3,462,6,4,'#64748B')}
+  if(shield){g.strokeStyle=BLUE;g.lineWidth=2;g.beginPath();g.arc(x,444,30,0,7);g.stroke()}
+  for(const s of shots)R(s.x-2,s.y-6,4,12,BLUE);
+  for(const b of bugs)bug(b,b.hp>1?4:3);
+  if(boss){bug({x:boss.x,y:boss.y,col:'#F87171',p:boss.y/9},9);R(60,30,240,6,'#30363D');R(60,30,240*boss.hp/boss.max,6,'#F87171')}
+  for(const p of drops){R(p.x-9,p.y-9,18,18,PURP);g.font='bold 13px monospace';g.textAlign='center';g.fillStyle=INK;g.fillText(p.k,p.x,p.y+5)}
+  for(const p of bits)R(p.x,p.y,4,4,p.col);
+  g.font='bold 14px monospace';g.fillStyle=INK;g.textAlign='left';g.fillText('SKOR '+score,10,20);g.textAlign='right';g.fillText('NYAWA '+lives,W-10,20);
+  if(combo>=5)txt('COMBO x'+(1+Math.floor(combo/5)),50,14,PURP);
+  if(msgT>0&&state==='play')txt(msg,220,22,BLUE);
+ }
+ if(state==='title'){txt('BYTE vs BUGS',170,34,BLUE);txt('Lindungi server dari serbuan bug',210,14,INK);txt('S = perisai   T = 3 arah   + = nyawa',245,13,PURP);txt('Tekan SPASI / TEMBAK',320,18,INK)}
+ if(state==='pause')txt('JEDA',240,30,INK);
+ if(state==='over'){txt('GAME OVER',200,34,'#F87171');txt('Skor '+score+'  |  Rekor '+best,240,16,INK);txt('Tekan SPASI / TEMBAK',300,16,BLUE)}
+}
+let wait=0;
+function press(k,on){key[k]=on;if(on&&k==='f'&&(state==='title'||(state==='over'&&performance.now()>wait)))reset()}
+const map={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',' ':'f'};
+addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!e.repeat)press(map[e.key],true)}
+ if(e.key.toLowerCase()==='p'){if(state==='play')state='pause';else if(state==='pause')state='play'}});
+addEventListener('keyup',e=>{if(map[e.key])press(map[e.key],false)});
+addEventListener('blur',()=>{key.l=key.r=key.f=false;if(state==='play')state='pause'});
+for(const id of['l','r','f']){const b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();if(state==='pause')state='play';press(id,true)};
+ b.onpointerup=b.onpointercancel=b.onpointerleave=()=>press(id,false)}
+let last=performance.now(),was=state;
+(function loop(t){const d=Math.min(.05,Math.max(0,(t-last)/1000));last=t;update(d);if(state==='over'&&was!=='over')wait=t+1000;was=state;draw();requestAnimationFrame(loop)})(last);
+</script></body></html>

@@ -101,4 +101,17 @@ Contribution to digital documentation of Balinese cultural heritage, including 3
 
 <p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
+## ▚ Arcade: BYTE vs BUGS
+
+<p align="center">
+  <a href="https://xsanz02.github.io/XsanZ02/play.html"><img src="./arcade.svg" width="100%" alt="BYTE vs BUGS arcade animation"></a>
+</p>
+
+<p align="center">
+  <a href="https://xsanz02.github.io/XsanZ02/play.html"><b>▶ Play BYTE vs BUGS</b></a><br>
+  <sub>Waves, a boss every 5th wave, shields, triple shot and combos. Keyboard or touch.</sub>
+</p>
+
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
+
 <p align="center"><code>$ echo "keep learning, keep building"</code></p>
