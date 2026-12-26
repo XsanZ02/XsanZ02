@@ -16,13 +16,13 @@
 
 ## ▚ About Me
 
-Hi, I'm **Agas**, an Informatics graduate from INSTIKI, Indonesia. I focus on full stack development and artificial intelligence, and I like turning an idea into something people can actually use, whether that is a web app or an image classifier behind a simple upload button.
+Hi, I'm **Agas**, an Informatics graduate from INSTIKI in Bali, Indonesia. I focus on full stack development and artificial intelligence, and I like turning an idea into something people can actually use, whether that is a web app or an image classifier behind a simple upload button.
 
 ```js
 const agas = {
   name: "Rahmat Surya Putra Dilaga",
   nickname: "Agas",
-  location: "Indonesia",
+  location: "Bali, Indonesia",
   education: "Informatics, INSTIKI",
   focus: ["Full Stack Development", "Artificial Intelligence"],
   connect: () => "https://portofolio-rahmat-coral.vercel.app",
