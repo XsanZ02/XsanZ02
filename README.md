@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="./assets/header.svg" width="100%" alt="Rahmat Surya Putra Dilaga (Agas), Full Stack and AI, with an animated pixel robot">
+  <img src="./header.svg" width="100%" alt="Rahmat Surya Putra Dilaga (Agas), Full Stack and AI, with an animated pixel robot">
 </p>
 
 <p align="center">
-  <img src="./assets/typing.svg" alt="Full Stack Developer, AI and Machine Learning, Informatics at INSTIKI">
+  <img src="./typing.svg" alt="Full Stack Developer, AI and Machine Learning, Informatics at INSTIKI">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://portofolio-rahmat-coral.vercel.app"><img src="https://img.shields.io/badge/Portfolio-7C3AED?style=for-the-badge&logo=vercel&logoColor=white" alt="Portfolio"></a>
 </p>
 
-<p align="center"><img src="./assets/divider.svg" width="100%" alt=""></p>
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
 ## ▚ About Me
 
@@ -29,7 +29,7 @@ const agas = {
 };
 ```
 
-<p align="center"><img src="./assets/divider.svg" width="100%" alt=""></p>
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
 ## ▚ Tech Stack
 
@@ -51,7 +51,7 @@ const agas = {
 <img src="https://img.shields.io/badge/CNN-7C3AED?style=for-the-badge" alt="CNN">
 <img src="https://img.shields.io/badge/Machine_Learning-1F6FEB?style=for-the-badge" alt="Machine Learning">
 
-<p align="center"><img src="./assets/divider.svg" width="100%" alt=""></p>
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
 ## ▚ Featured Projects
 
@@ -75,7 +75,7 @@ Contribution to digital documentation of Balinese cultural heritage, including 3
 
 `Digital Heritage` `3D Digitization` `360° Virtual Tour`
 
-<p align="center"><img src="./assets/divider.svg" width="100%" alt=""></p>
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
 ## ▚ GitHub Analytics
 
@@ -99,6 +99,6 @@ Contribution to digital documentation of Balinese cultural heritage, including 3
   <img src="https://raw.githubusercontent.com/XsanZ02/XsanZ02/output/snake.svg" width="100%" alt="Snake animation eating my contribution graph">
 </p>
 
-<p align="center"><img src="./assets/divider.svg" width="100%" alt=""></p>
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
 <p align="center"><code>$ echo "keep learning, keep building"</code></p>
