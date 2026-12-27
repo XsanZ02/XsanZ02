@@ -31,6 +31,14 @@ const agas = {
 
 <p align="center"><img src="./divider.svg" width="100%" alt=""></p>
 
+## ▚ My Pet Robot
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/XsanZ02/XsanZ02/output/pet.svg" width="600" alt="Bit, a pet robot that grows with my contributions">
+</p>
+
+<p align="center"><img src="./divider.svg" width="100%" alt=""></p>
+
 ## ▚ Tech Stack
 
 **Frontend**<br>
@@ -56,21 +64,29 @@ const agas = {
 ## ▚ Featured Projects
 
 ### 🌿 [Web Orchid](https://github.com/XsanZ02/web-orchid)
+<a href="https://github.com/XsanZ02/web-orchid"><img src="./card-orchid.svg" width="100%" alt="Web Orchid"></a>
+
 Orchid leaf disease classification application using a custom CNN model. You upload a leaf photo and get the predicted class (anthracnose, soft rot, or healthy), its probabilities, and care recommendations. The model reached **98.95% best validation accuracy**.
 
 `Python` `Flask` `TensorFlow` `HTML` `CSS` `JavaScript`
 
 ### ⬇️ [Kita Downloader](https://github.com/XsanZ02/Kita-Downloader)
+<a href="https://github.com/XsanZ02/Kita-Downloader"><img src="./card-downloader.svg" width="100%" alt="Kita Downloader"></a>
+
 Universal media downloader with video downloading, MP3 extraction, and real-time progress tracking over Server-Sent Events.
 
 `Python` `Flask` `yt-dlp` `FFmpeg` `Vanilla JavaScript`
 
 ### 🛵 [RideFlow](https://github.com/XsanZ02/app-ojol)
+<a href="https://github.com/XsanZ02/app-ojol"><img src="./card-rideflow.svg" width="100%" alt="RideFlow"></a>
+
 Ride-hailing web prototype with Customer and Driver roles, booking workflows, authentication, and trip management.
 
 `Next.js` `React` `TypeScript` `Tailwind CSS` `Java Quarkus` `PostgreSQL`
 
 ### 🏛️ [Nusa Heritage](https://www.nusaheritage.id/koleksi-warisan-berwujud-preview/pura-desa-lan-puseh-desa-adat-samu/pariangan-ratu-gede-desa)
+<a href="https://www.nusaheritage.id/koleksi-warisan-berwujud-preview/pura-desa-lan-puseh-desa-adat-samu/pariangan-ratu-gede-desa"><img src="./card-nusa.svg" width="100%" alt="Nusa Heritage"></a>
+
 Contribution to digital documentation of Balinese cultural heritage, including 3D digitization and 360-degree virtual tours.
 
 `Digital Heritage` `3D Digitization` `360° Virtual Tour`
