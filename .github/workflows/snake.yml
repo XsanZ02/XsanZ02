@@ -108,10 +108,70 @@ jobs:
           test -s "$RUNNER_TEMP/porto.png"
           cp "$RUNNER_TEMP/porto.png" dist/porto.png
 
+      # Bit, the pet robot: grows with the last 30 days of contributions.
+      - name: Pet robot
+        id: pet
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          query = 'query($u:String!){user(login:$u){contributionsCollection{contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}'
+          out = subprocess.run(["gh", "api", "graphql", "-f", "query=" + query, "-f", "u=" + os.environ["GITHUB_REPOSITORY_OWNER"]],
+                               check=True, capture_output=True, text=True).stdout
+          weeks = json.loads(out)["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+          days = [d["contributionCount"] for w in weeks for d in w["contributionDays"]]
+          month, week = sum(days[-30:]), sum(days[-7:])
+
+          levels = [(0, "Bayi"), (10, "Ngoding"), (30, "Pahlawan"), (60, "Legenda")]
+          level = max(i for i, (need, _) in enumerate(levels) if month >= need)
+          asleep = week == 0
+
+          def R(x, y, w, h, f, e=""):
+              return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{f}"{e}/>'
+
+          pet = ""
+          if level >= 2:  # cape
+              pet += R(72, 112, 96, 56, "#7C3AED")
+          pet += R(116, 40, 8, 20, "#CBD5E1") + R(112, 32, 16, 12, "#A855F7", ' class="bl"')
+          pet += R(76, 60, 88, 60, "#94A3B8") + R(86, 70, 68, 40, "#05080F")
+          if asleep:
+              pet += R(96, 90, 16, 4, "#8B949E") + R(128, 90, 16, 4, "#8B949E")
+          else:
+              pet += R(96, 80, 14, 16, "#38BDF8") + R(130, 80, 14, 16, "#38BDF8") + R(112, 100, 16, 4, "#A855F7")
+          pet += R(92, 120, 56, 40, "#334155") + R(112, 132, 16, 8, "#38BDF8", ' class="bl"')
+          pet += R(96, 160, 16, 12, "#475569") + R(128, 160, 16, 12, "#475569")
+          if level >= 1:  # headphones
+              pet += R(68, 74, 10, 32, "#38BDF8") + R(162, 74, 10, 32, "#38BDF8") + R(72, 56, 96, 6, "#38BDF8")
+          if level >= 3:  # crown
+              pet += R(92, 22, 56, 14, "#FACC15") + "".join(R(x, 10, 10, 12, "#FACC15") for x in (92, 115, 138))
+
+          nxt = levels[level + 1][0] if level < 3 else None
+          done = 1 if nxt is None else (month - levels[level][0]) / (nxt - levels[level][0])
+          goal = "level tertinggi!" if nxt is None else f"{nxt - month} kontribusi lagi ke level {level + 2}"
+          mood = "Zzz... ayo commit!" if asleep else "semangat ngoding!"
+
+          def T(y, t, size=18, f="#E6EDF3"):
+              return f'<text x="220" y="{y}" font-size="{size}" fill="{f}">{t}</text>'
+
+          svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 190" width="600" height="190">'
+                 '<style>text{font-family:monospace}.bob{animation:b 1.6s steps(3) infinite alternate}@keyframes b{to{transform:translateY(-6px)}}'
+                 '.bl{animation:k 1s steps(1) infinite}@keyframes k{50%{opacity:.3}}</style>'
+                 '<rect x="1" y="1" width="598" height="188" rx="12" fill="#0A0F1C" stroke="#A855F7" stroke-width="2"/>'
+                 + R(60, 174, 120, 4, "#38BDF8") + f'<g class="{"" if asleep else "bob"}">{pet}</g>'
+                 + T(50, f"BIT  Lv.{level + 1} {levels[level][1]}", 24, "#38BDF8") + T(82, mood)
+                 + T(112, f"{month} kontribusi / 30 hari", 16, "#A855F7")
+                 + R(220, 126, 340, 14, "#1E293B") + R(220, 126, max(6, round(340 * done)), 14, "#38BDF8")
+                 + T(164, goal, 14, "#8B949E") + "</svg>\n")
+          with open("dist/pet.svg", "w") as f:
+              f.write(svg)
+          PY
+
       # Any card that has never been generated gets an honest placeholder, not a broken image.
       - name: Fill missing images
         run: |
-          for f in snake stats top-langs streak summary trophy; do
+          for f in snake stats top-langs streak summary trophy pet; do
             [ -s "dist/$f.svg" ] && continue
             printf '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="60" viewBox="0 0 420 60"><rect width="420" height="60" rx="8" fill="#0D1117"/><text x="210" y="35" text-anchor="middle" font-family="monospace" font-size="14" fill="#8B949E">%s: not generated yet</text></svg>\n' "$f" > "dist/$f.svg"
           done
